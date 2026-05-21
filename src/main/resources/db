@@ -1,0 +1,551 @@
+DROP DATABASE IF EXISTS bus_db;
+CREATE DATABASE bus_db CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+USE bus_db;
+
+CREATE TABLE users (
+    id            BIGINT       NOT NULL AUTO_INCREMENT,
+    username      VARCHAR(50)  NOT NULL UNIQUE,
+    password_hash VARCHAR(255) NOT NULL,
+    role          ENUM('PASSENGER','STAFF','ADMIN') NOT NULL DEFAULT 'PASSENGER',
+    is_active     BOOLEAN      NOT NULL DEFAULT TRUE,
+    created_at    DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id)
+) ENGINE=InnoDB;
+
+CREATE TABLE user_profiles (
+    id         BIGINT       NOT NULL AUTO_INCREMENT,
+    user_id    BIGINT       NOT NULL UNIQUE,
+    full_name  VARCHAR(100),
+    phone      VARCHAR(20),
+    email      VARCHAR(100),
+    address    VARCHAR(255),
+    updated_at DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    CONSTRAINT fk_profile_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+CREATE TABLE locations (
+    id   BIGINT       NOT NULL AUTO_INCREMENT,
+    name VARCHAR(100) NOT NULL UNIQUE,
+    code VARCHAR(10)  UNIQUE,
+    PRIMARY KEY (id)
+) ENGINE=InnoDB;
+
+CREATE TABLE routes (
+    id             BIGINT        NOT NULL AUTO_INCREMENT,
+    origin_id      BIGINT        NOT NULL,
+    destination_id BIGINT        NOT NULL,
+    distance_km    DECIMAL(8,2),
+    PRIMARY KEY (id),
+    CONSTRAINT fk_route_origin      FOREIGN KEY (origin_id)      REFERENCES locations(id),
+    CONSTRAINT fk_route_destination FOREIGN KEY (destination_id) REFERENCES locations(id),
+    CONSTRAINT uq_route             UNIQUE (origin_id, destination_id)
+) ENGINE=InnoDB;
+
+CREATE TABLE buses (
+    id            BIGINT       NOT NULL AUTO_INCREMENT,
+    license_plate VARCHAR(20)  NOT NULL UNIQUE,
+    bus_type      VARCHAR(50)  NOT NULL,
+    total_seats   INT          NOT NULL,
+    brand         VARCHAR(100),
+    driver_name   VARCHAR(100),
+    driver_phone  VARCHAR(20),
+    is_active     BOOLEAN      NOT NULL DEFAULT TRUE,
+    created_at    DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id)
+) ENGINE=InnoDB;
+
+CREATE TABLE trips (
+    id             BIGINT        NOT NULL AUTO_INCREMENT,
+    route_id       BIGINT        NOT NULL,
+    bus_id         BIGINT        NOT NULL,
+    departure_time DATETIME      NOT NULL,
+    arrival_time   DATETIME,
+    base_price     DECIMAL(12,0) NOT NULL,
+    status         ENUM('SCHEDULED','DEPARTED','COMPLETED','CANCELLED') NOT NULL DEFAULT 'SCHEDULED',
+    created_at     DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    CONSTRAINT fk_trip_route FOREIGN KEY (route_id) REFERENCES routes(id),
+    CONSTRAINT fk_trip_bus   FOREIGN KEY (bus_id)   REFERENCES buses(id),
+    INDEX idx_trip_departure (departure_time),
+    INDEX idx_trip_route     (route_id)
+) ENGINE=InnoDB;
+
+CREATE TABLE seats (
+    id          BIGINT      NOT NULL AUTO_INCREMENT,
+    trip_id     BIGINT      NOT NULL,
+    seat_number VARCHAR(10) NOT NULL,
+    floor       TINYINT     NOT NULL DEFAULT 1,
+    status      ENUM('AVAILABLE','PENDING','BOOKED') NOT NULL DEFAULT 'AVAILABLE',
+    held_until  DATETIME    DEFAULT NULL,
+    version     BIGINT      NOT NULL DEFAULT 0,
+    PRIMARY KEY (id),
+    CONSTRAINT fk_seat_trip FOREIGN KEY (trip_id) REFERENCES trips(id) ON DELETE CASCADE,
+    CONSTRAINT uq_seat_trip UNIQUE (trip_id, seat_number),
+    INDEX idx_seat_status (trip_id, status)
+) ENGINE=InnoDB;
+
+CREATE TABLE tickets (
+    id               BIGINT        NOT NULL AUTO_INCREMENT,
+    ticket_code      VARCHAR(20)   NOT NULL UNIQUE,
+    user_id          BIGINT        DEFAULT NULL,
+    trip_id          BIGINT        NOT NULL,
+    seat_id          BIGINT        NOT NULL UNIQUE,
+    passenger_name   VARCHAR(100)  NOT NULL,
+    passenger_phone  VARCHAR(20)   NOT NULL,
+    passenger_email  VARCHAR(100),
+    total_price      DECIMAL(12,0) NOT NULL,
+    status           ENUM('PENDING','PAID','CANCELLED') NOT NULL DEFAULT 'PENDING',
+    booked_at        DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    confirmed_at     DATETIME      DEFAULT NULL,
+    cancelled_at     DATETIME      DEFAULT NULL,
+    cancel_reason    VARCHAR(255)  DEFAULT NULL,
+    PRIMARY KEY (id),
+    CONSTRAINT fk_ticket_user FOREIGN KEY (user_id)  REFERENCES users(id),
+    CONSTRAINT fk_ticket_trip FOREIGN KEY (trip_id)  REFERENCES trips(id),
+    CONSTRAINT fk_ticket_seat FOREIGN KEY (seat_id)  REFERENCES seats(id),
+    INDEX idx_ticket_code  (ticket_code),
+    INDEX idx_ticket_phone (passenger_phone),
+    INDEX idx_ticket_status(status),
+    INDEX idx_ticket_user  (user_id)
+) ENGINE=InnoDB;
+
+CREATE TABLE payments (
+    id              BIGINT        NOT NULL AUTO_INCREMENT,
+    ticket_id       BIGINT        NOT NULL,
+    amount          DECIMAL(12,0) NOT NULL,
+    method          ENUM('CASH','VNPAY','MOMO','BANK_TRANSFER') NOT NULL DEFAULT 'CASH',
+    status          ENUM('PENDING','SUCCESS','FAILED','REFUNDED') NOT NULL DEFAULT 'PENDING',
+    transaction_ref VARCHAR(100)  DEFAULT NULL,
+    paid_at         DATETIME      DEFAULT NULL,
+    created_at      DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    CONSTRAINT fk_payment_ticket FOREIGN KEY (ticket_id) REFERENCES tickets(id),
+    INDEX idx_payment_ticket (ticket_id)
+) ENGINE=InnoDB;
+
+INSERT INTO locations (name, code) VALUES
+('Hà Nội',          'HAN'),
+('Hải Phòng',       'HPG'),
+('Nam Định',        'NDH'),
+('Ninh Bình',       'NBH'),
+('Thanh Hóa',       'THA'),
+('Vinh',            'VIN'),
+('Huế',             'HUE'),
+('Đà Nẵng',         'DAN'),
+('Quy Nhơn',        'QNH'),
+('Nha Trang',       'NTR'),
+('Đà Lạt',          'DLT'),
+('TP. Hồ Chí Minh', 'SGN'),
+('Cần Thơ',         'CTO'),
+('Vũng Tàu',        'VUT');
+
+INSERT INTO routes (origin_id, destination_id, distance_km) VALUES
+((SELECT id FROM locations WHERE code='HAN'), (SELECT id FROM locations WHERE code='SGN'), 1726.0),
+((SELECT id FROM locations WHERE code='HAN'), (SELECT id FROM locations WHERE code='DAN'),  763.0),
+((SELECT id FROM locations WHERE code='HAN'), (SELECT id FROM locations WHERE code='HPG'),  120.0),
+((SELECT id FROM locations WHERE code='HAN'), (SELECT id FROM locations WHERE code='VIN'),  291.0),
+((SELECT id FROM locations WHERE code='HAN'), (SELECT id FROM locations WHERE code='HUE'),  654.0),
+((SELECT id FROM locations WHERE code='SGN'), (SELECT id FROM locations WHERE code='DLT'),  308.0),
+((SELECT id FROM locations WHERE code='SGN'), (SELECT id FROM locations WHERE code='NTR'),  448.0),
+((SELECT id FROM locations WHERE code='SGN'), (SELECT id FROM locations WHERE code='VUT'),  126.0),
+((SELECT id FROM locations WHERE code='SGN'), (SELECT id FROM locations WHERE code='CTO'),  170.0),
+((SELECT id FROM locations WHERE code='DAN'), (SELECT id FROM locations WHERE code='HUE'),  108.0),
+((SELECT id FROM locations WHERE code='DAN'), (SELECT id FROM locations WHERE code='QNH'),  300.0),
+((SELECT id FROM locations WHERE code='NTR'), (SELECT id FROM locations WHERE code='DLT'),  136.0);
+
+INSERT INTO buses (license_plate, bus_type, total_seats, brand, driver_name, driver_phone) VALUES
+('29B-12345', 'Ghế ngồi 29 chỗ',   29, 'Thaco',     'Nguyễn Văn An',  '0901111111'),
+('51G-67890', 'Ghế ngồi 45 chỗ',   45, 'Thaco',     'Trần Minh Đức',  '0902222222'),
+('43A-11111', 'Giường nằm 40 chỗ', 40, 'Fuso',      'Lê Văn Hùng',    '0903333333'),
+('72B-22222', 'Limousine 22 chỗ',   22, 'King Long', 'Phạm Thị Lan',   '0904444444'),
+('30E-33333', 'Ghế ngồi 45 chỗ',   45, 'Hyundai',   'Hoàng Văn Tú',   '0905555555');
+
+INSERT INTO trips (route_id, bus_id, departure_time, arrival_time, base_price) VALUES
+(
+  (SELECT id FROM routes WHERE origin_id=(SELECT id FROM locations WHERE code='HAN') AND destination_id=(SELECT id FROM locations WHERE code='SGN')),
+  (SELECT id FROM buses WHERE license_plate='29B-12345'),
+  DATE_ADD(NOW(), INTERVAL 24 HOUR), DATE_ADD(NOW(), INTERVAL 54 HOUR), 450000
+);
+SET @trip1 = LAST_INSERT_ID();
+
+INSERT INTO trips (route_id, bus_id, departure_time, arrival_time, base_price) VALUES
+(
+  (SELECT id FROM routes WHERE origin_id=(SELECT id FROM locations WHERE code='HAN') AND destination_id=(SELECT id FROM locations WHERE code='SGN')),
+  (SELECT id FROM buses WHERE license_plate='51G-67890'),
+  DATE_ADD(NOW(), INTERVAL 36 HOUR), DATE_ADD(NOW(), INTERVAL 66 HOUR), 420000
+);
+SET @trip2 = LAST_INSERT_ID();
+
+INSERT INTO trips (route_id, bus_id, departure_time, arrival_time, base_price) VALUES
+(
+  (SELECT id FROM routes WHERE origin_id=(SELECT id FROM locations WHERE code='HAN') AND destination_id=(SELECT id FROM locations WHERE code='DAN')),
+  (SELECT id FROM buses WHERE license_plate='43A-11111'),
+  DATE_ADD(NOW(), INTERVAL 48 HOUR), DATE_ADD(NOW(), INTERVAL 64 HOUR), 280000
+);
+SET @trip3 = LAST_INSERT_ID();
+
+INSERT INTO trips (route_id, bus_id, departure_time, arrival_time, base_price) VALUES
+(
+  (SELECT id FROM routes WHERE origin_id=(SELECT id FROM locations WHERE code='HAN') AND destination_id=(SELECT id FROM locations WHERE code='HPG')),
+  (SELECT id FROM buses WHERE license_plate='72B-22222'),
+  DATE_ADD(NOW(), INTERVAL 4 HOUR),  DATE_ADD(NOW(), INTERVAL 6 HOUR),   80000
+);
+SET @trip4 = LAST_INSERT_ID();
+
+INSERT INTO trips (route_id, bus_id, departure_time, arrival_time, base_price) VALUES
+(
+  (SELECT id FROM routes WHERE origin_id=(SELECT id FROM locations WHERE code='HAN') AND destination_id=(SELECT id FROM locations WHERE code='VIN')),
+  (SELECT id FROM buses WHERE license_plate='30E-33333'),
+  DATE_ADD(NOW(), INTERVAL 72 HOUR), DATE_ADD(NOW(), INTERVAL 77 HOUR), 130000
+);
+SET @trip5 = LAST_INSERT_ID();
+
+INSERT INTO trips (route_id, bus_id, departure_time, arrival_time, base_price) VALUES
+(
+  (SELECT id FROM routes WHERE origin_id=(SELECT id FROM locations WHERE code='SGN') AND destination_id=(SELECT id FROM locations WHERE code='VUT')),
+  (SELECT id FROM buses WHERE license_plate='29B-12345'),
+  DATE_ADD(NOW(), INTERVAL 96 HOUR), DATE_ADD(NOW(), INTERVAL 98 HOUR),  90000
+);
+SET @trip6 = LAST_INSERT_ID();
+
+INSERT INTO trips (route_id, bus_id, departure_time, arrival_time, base_price) VALUES
+(
+  (SELECT id FROM routes WHERE origin_id=(SELECT id FROM locations WHERE code='SGN') AND destination_id=(SELECT id FROM locations WHERE code='DLT')),
+  (SELECT id FROM buses WHERE license_plate='51G-67890'),
+  DATE_ADD(NOW(), INTERVAL 96 HOUR), DATE_ADD(NOW(), INTERVAL 101 HOUR), 150000
+);
+SET @trip7 = LAST_INSERT_ID();
+
+INSERT INTO trips (route_id, bus_id, departure_time, arrival_time, base_price) VALUES
+(
+  (SELECT id FROM routes WHERE origin_id=(SELECT id FROM locations WHERE code='DAN') AND destination_id=(SELECT id FROM locations WHERE code='HUE')),
+  (SELECT id FROM buses WHERE license_plate='43A-11111'),
+  DATE_ADD(NOW(), INTERVAL 120 HOUR), DATE_ADD(NOW(), INTERVAL 123 HOUR), 60000
+);
+SET @trip8 = LAST_INSERT_ID();
+
+-- trip 1 (29B-12345, 29 ghế)
+INSERT INTO seats (trip_id, seat_number, floor, status) VALUES
+(@trip1, 'A01', 1, 'AVAILABLE'),
+(@trip1, 'B01', 1, 'AVAILABLE'),
+(@trip1, 'A02', 1, 'AVAILABLE'),
+(@trip1, 'B02', 1, 'AVAILABLE'),
+(@trip1, 'A03', 1, 'AVAILABLE'),
+(@trip1, 'B03', 1, 'AVAILABLE'),
+(@trip1, 'A04', 1, 'AVAILABLE'),
+(@trip1, 'B04', 1, 'AVAILABLE'),
+(@trip1, 'A05', 1, 'AVAILABLE'),
+(@trip1, 'B05', 1, 'AVAILABLE'),
+(@trip1, 'A06', 1, 'AVAILABLE'),
+(@trip1, 'B06', 1, 'AVAILABLE'),
+(@trip1, 'A07', 1, 'AVAILABLE'),
+(@trip1, 'B07', 1, 'AVAILABLE'),
+(@trip1, 'A08', 1, 'AVAILABLE'),
+(@trip1, 'B08', 2, 'AVAILABLE'),
+(@trip1, 'A09', 2, 'AVAILABLE'),
+(@trip1, 'B09', 2, 'AVAILABLE'),
+(@trip1, 'A10', 2, 'AVAILABLE'),
+(@trip1, 'B10', 2, 'AVAILABLE'),
+(@trip1, 'A11', 2, 'AVAILABLE'),
+(@trip1, 'B11', 2, 'AVAILABLE'),
+(@trip1, 'A12', 2, 'AVAILABLE'),
+(@trip1, 'B12', 2, 'AVAILABLE'),
+(@trip1, 'A13', 2, 'AVAILABLE'),
+(@trip1, 'B13', 2, 'AVAILABLE'),
+(@trip1, 'A14', 2, 'AVAILABLE'),
+(@trip1, 'B14', 2, 'AVAILABLE'),
+(@trip1, 'A15', 2, 'AVAILABLE');
+-- trip 2 (51G-67890, 45 ghế)
+INSERT INTO seats (trip_id, seat_number, floor, status) VALUES
+(@trip2, 'A01', 1, 'AVAILABLE'),
+(@trip2, 'B01', 1, 'AVAILABLE'),
+(@trip2, 'A02', 1, 'AVAILABLE'),
+(@trip2, 'B02', 1, 'AVAILABLE'),
+(@trip2, 'A03', 1, 'AVAILABLE'),
+(@trip2, 'B03', 1, 'AVAILABLE'),
+(@trip2, 'A04', 1, 'AVAILABLE'),
+(@trip2, 'B04', 1, 'AVAILABLE'),
+(@trip2, 'A05', 1, 'AVAILABLE'),
+(@trip2, 'B05', 1, 'AVAILABLE'),
+(@trip2, 'A06', 1, 'AVAILABLE'),
+(@trip2, 'B06', 1, 'AVAILABLE'),
+(@trip2, 'A07', 1, 'AVAILABLE'),
+(@trip2, 'B07', 1, 'AVAILABLE'),
+(@trip2, 'A08', 1, 'AVAILABLE'),
+(@trip2, 'B08', 1, 'AVAILABLE'),
+(@trip2, 'A09', 1, 'AVAILABLE'),
+(@trip2, 'B09', 1, 'AVAILABLE'),
+(@trip2, 'A10', 1, 'AVAILABLE'),
+(@trip2, 'B10', 1, 'AVAILABLE'),
+(@trip2, 'A11', 1, 'AVAILABLE'),
+(@trip2, 'B11', 1, 'AVAILABLE'),
+(@trip2, 'A12', 1, 'AVAILABLE'),
+(@trip2, 'B12', 2, 'AVAILABLE'),
+(@trip2, 'A13', 2, 'AVAILABLE'),
+(@trip2, 'B13', 2, 'AVAILABLE'),
+(@trip2, 'A14', 2, 'AVAILABLE'),
+(@trip2, 'B14', 2, 'AVAILABLE'),
+(@trip2, 'A15', 2, 'AVAILABLE'),
+(@trip2, 'B15', 2, 'AVAILABLE'),
+(@trip2, 'A16', 2, 'AVAILABLE'),
+(@trip2, 'B16', 2, 'AVAILABLE'),
+(@trip2, 'A17', 2, 'AVAILABLE'),
+(@trip2, 'B17', 2, 'AVAILABLE'),
+(@trip2, 'A18', 2, 'AVAILABLE'),
+(@trip2, 'B18', 2, 'AVAILABLE'),
+(@trip2, 'A19', 2, 'AVAILABLE'),
+(@trip2, 'B19', 2, 'AVAILABLE'),
+(@trip2, 'A20', 2, 'AVAILABLE'),
+(@trip2, 'B20', 2, 'AVAILABLE'),
+(@trip2, 'A21', 2, 'AVAILABLE'),
+(@trip2, 'B21', 2, 'AVAILABLE'),
+(@trip2, 'A22', 2, 'AVAILABLE'),
+(@trip2, 'B22', 2, 'AVAILABLE'),
+(@trip2, 'A23', 2, 'AVAILABLE');
+-- trip 3 (43A-11111, 40 ghế)
+INSERT INTO seats (trip_id, seat_number, floor, status) VALUES
+(@trip3, 'A01', 1, 'AVAILABLE'),
+(@trip3, 'B01', 1, 'AVAILABLE'),
+(@trip3, 'A02', 1, 'AVAILABLE'),
+(@trip3, 'B02', 1, 'AVAILABLE'),
+(@trip3, 'A03', 1, 'AVAILABLE'),
+(@trip3, 'B03', 1, 'AVAILABLE'),
+(@trip3, 'A04', 1, 'AVAILABLE'),
+(@trip3, 'B04', 1, 'AVAILABLE'),
+(@trip3, 'A05', 1, 'AVAILABLE'),
+(@trip3, 'B05', 1, 'AVAILABLE'),
+(@trip3, 'A06', 1, 'AVAILABLE'),
+(@trip3, 'B06', 1, 'AVAILABLE'),
+(@trip3, 'A07', 1, 'AVAILABLE'),
+(@trip3, 'B07', 1, 'AVAILABLE'),
+(@trip3, 'A08', 1, 'AVAILABLE'),
+(@trip3, 'B08', 1, 'AVAILABLE'),
+(@trip3, 'A09', 1, 'AVAILABLE'),
+(@trip3, 'B09', 1, 'AVAILABLE'),
+(@trip3, 'A10', 1, 'AVAILABLE'),
+(@trip3, 'B10', 1, 'AVAILABLE'),
+(@trip3, 'A11', 2, 'AVAILABLE'),
+(@trip3, 'B11', 2, 'AVAILABLE'),
+(@trip3, 'A12', 2, 'AVAILABLE'),
+(@trip3, 'B12', 2, 'AVAILABLE'),
+(@trip3, 'A13', 2, 'AVAILABLE'),
+(@trip3, 'B13', 2, 'AVAILABLE'),
+(@trip3, 'A14', 2, 'AVAILABLE'),
+(@trip3, 'B14', 2, 'AVAILABLE'),
+(@trip3, 'A15', 2, 'AVAILABLE'),
+(@trip3, 'B15', 2, 'AVAILABLE'),
+(@trip3, 'A16', 2, 'AVAILABLE'),
+(@trip3, 'B16', 2, 'AVAILABLE'),
+(@trip3, 'A17', 2, 'AVAILABLE'),
+(@trip3, 'B17', 2, 'AVAILABLE'),
+(@trip3, 'A18', 2, 'AVAILABLE'),
+(@trip3, 'B18', 2, 'AVAILABLE'),
+(@trip3, 'A19', 2, 'AVAILABLE'),
+(@trip3, 'B19', 2, 'AVAILABLE'),
+(@trip3, 'A20', 2, 'AVAILABLE'),
+(@trip3, 'B20', 2, 'AVAILABLE');
+-- trip 4 (72B-22222, 22 ghế)
+INSERT INTO seats (trip_id, seat_number, floor, status) VALUES
+(@trip4, 'A01', 1, 'AVAILABLE'),
+(@trip4, 'B01', 1, 'AVAILABLE'),
+(@trip4, 'A02', 1, 'AVAILABLE'),
+(@trip4, 'B02', 1, 'AVAILABLE'),
+(@trip4, 'A03', 1, 'AVAILABLE'),
+(@trip4, 'B03', 1, 'AVAILABLE'),
+(@trip4, 'A04', 1, 'AVAILABLE'),
+(@trip4, 'B04', 1, 'AVAILABLE'),
+(@trip4, 'A05', 1, 'AVAILABLE'),
+(@trip4, 'B05', 1, 'AVAILABLE'),
+(@trip4, 'A06', 1, 'AVAILABLE'),
+(@trip4, 'B06', 2, 'AVAILABLE'),
+(@trip4, 'A07', 2, 'AVAILABLE'),
+(@trip4, 'B07', 2, 'AVAILABLE'),
+(@trip4, 'A08', 2, 'AVAILABLE'),
+(@trip4, 'B08', 2, 'AVAILABLE'),
+(@trip4, 'A09', 2, 'AVAILABLE'),
+(@trip4, 'B09', 2, 'AVAILABLE'),
+(@trip4, 'A10', 2, 'AVAILABLE'),
+(@trip4, 'B10', 2, 'AVAILABLE'),
+(@trip4, 'A11', 2, 'AVAILABLE'),
+(@trip4, 'B11', 2, 'AVAILABLE');
+-- trip 5 (30E-33333, 45 ghế)
+INSERT INTO seats (trip_id, seat_number, floor, status) VALUES
+(@trip5, 'A01', 1, 'AVAILABLE'),
+(@trip5, 'B01', 1, 'AVAILABLE'),
+(@trip5, 'A02', 1, 'AVAILABLE'),
+(@trip5, 'B02', 1, 'AVAILABLE'),
+(@trip5, 'A03', 1, 'AVAILABLE'),
+(@trip5, 'B03', 1, 'AVAILABLE'),
+(@trip5, 'A04', 1, 'AVAILABLE'),
+(@trip5, 'B04', 1, 'AVAILABLE'),
+(@trip5, 'A05', 1, 'AVAILABLE'),
+(@trip5, 'B05', 1, 'AVAILABLE'),
+(@trip5, 'A06', 1, 'AVAILABLE'),
+(@trip5, 'B06', 1, 'AVAILABLE'),
+(@trip5, 'A07', 1, 'AVAILABLE'),
+(@trip5, 'B07', 1, 'AVAILABLE'),
+(@trip5, 'A08', 1, 'AVAILABLE'),
+(@trip5, 'B08', 1, 'AVAILABLE'),
+(@trip5, 'A09', 1, 'AVAILABLE'),
+(@trip5, 'B09', 1, 'AVAILABLE'),
+(@trip5, 'A10', 1, 'AVAILABLE'),
+(@trip5, 'B10', 1, 'AVAILABLE'),
+(@trip5, 'A11', 1, 'AVAILABLE'),
+(@trip5, 'B11', 1, 'AVAILABLE'),
+(@trip5, 'A12', 1, 'AVAILABLE'),
+(@trip5, 'B12', 2, 'AVAILABLE'),
+(@trip5, 'A13', 2, 'AVAILABLE'),
+(@trip5, 'B13', 2, 'AVAILABLE'),
+(@trip5, 'A14', 2, 'AVAILABLE'),
+(@trip5, 'B14', 2, 'AVAILABLE'),
+(@trip5, 'A15', 2, 'AVAILABLE'),
+(@trip5, 'B15', 2, 'AVAILABLE'),
+(@trip5, 'A16', 2, 'AVAILABLE'),
+(@trip5, 'B16', 2, 'AVAILABLE'),
+(@trip5, 'A17', 2, 'AVAILABLE'),
+(@trip5, 'B17', 2, 'AVAILABLE'),
+(@trip5, 'A18', 2, 'AVAILABLE'),
+(@trip5, 'B18', 2, 'AVAILABLE'),
+(@trip5, 'A19', 2, 'AVAILABLE'),
+(@trip5, 'B19', 2, 'AVAILABLE'),
+(@trip5, 'A20', 2, 'AVAILABLE'),
+(@trip5, 'B20', 2, 'AVAILABLE'),
+(@trip5, 'A21', 2, 'AVAILABLE'),
+(@trip5, 'B21', 2, 'AVAILABLE'),
+(@trip5, 'A22', 2, 'AVAILABLE'),
+(@trip5, 'B22', 2, 'AVAILABLE'),
+(@trip5, 'A23', 2, 'AVAILABLE');
+-- trip 6 (29B-12345, 29 ghế)
+INSERT INTO seats (trip_id, seat_number, floor, status) VALUES
+(@trip6, 'A01', 1, 'AVAILABLE'),
+(@trip6, 'B01', 1, 'AVAILABLE'),
+(@trip6, 'A02', 1, 'AVAILABLE'),
+(@trip6, 'B02', 1, 'AVAILABLE'),
+(@trip6, 'A03', 1, 'AVAILABLE'),
+(@trip6, 'B03', 1, 'AVAILABLE'),
+(@trip6, 'A04', 1, 'AVAILABLE'),
+(@trip6, 'B04', 1, 'AVAILABLE'),
+(@trip6, 'A05', 1, 'AVAILABLE'),
+(@trip6, 'B05', 1, 'AVAILABLE'),
+(@trip6, 'A06', 1, 'AVAILABLE'),
+(@trip6, 'B06', 1, 'AVAILABLE'),
+(@trip6, 'A07', 1, 'AVAILABLE'),
+(@trip6, 'B07', 1, 'AVAILABLE'),
+(@trip6, 'A08', 1, 'AVAILABLE'),
+(@trip6, 'B08', 2, 'AVAILABLE'),
+(@trip6, 'A09', 2, 'AVAILABLE'),
+(@trip6, 'B09', 2, 'AVAILABLE'),
+(@trip6, 'A10', 2, 'AVAILABLE'),
+(@trip6, 'B10', 2, 'AVAILABLE'),
+(@trip6, 'A11', 2, 'AVAILABLE'),
+(@trip6, 'B11', 2, 'AVAILABLE'),
+(@trip6, 'A12', 2, 'AVAILABLE'),
+(@trip6, 'B12', 2, 'AVAILABLE'),
+(@trip6, 'A13', 2, 'AVAILABLE'),
+(@trip6, 'B13', 2, 'AVAILABLE'),
+(@trip6, 'A14', 2, 'AVAILABLE'),
+(@trip6, 'B14', 2, 'AVAILABLE'),
+(@trip6, 'A15', 2, 'AVAILABLE');
+-- trip 7 (51G-67890, 45 ghế)
+INSERT INTO seats (trip_id, seat_number, floor, status) VALUES
+(@trip7, 'A01', 1, 'AVAILABLE'),
+(@trip7, 'B01', 1, 'AVAILABLE'),
+(@trip7, 'A02', 1, 'AVAILABLE'),
+(@trip7, 'B02', 1, 'AVAILABLE'),
+(@trip7, 'A03', 1, 'AVAILABLE'),
+(@trip7, 'B03', 1, 'AVAILABLE'),
+(@trip7, 'A04', 1, 'AVAILABLE'),
+(@trip7, 'B04', 1, 'AVAILABLE'),
+(@trip7, 'A05', 1, 'AVAILABLE'),
+(@trip7, 'B05', 1, 'AVAILABLE'),
+(@trip7, 'A06', 1, 'AVAILABLE'),
+(@trip7, 'B06', 1, 'AVAILABLE'),
+(@trip7, 'A07', 1, 'AVAILABLE'),
+(@trip7, 'B07', 1, 'AVAILABLE'),
+(@trip7, 'A08', 1, 'AVAILABLE'),
+(@trip7, 'B08', 1, 'AVAILABLE'),
+(@trip7, 'A09', 1, 'AVAILABLE'),
+(@trip7, 'B09', 1, 'AVAILABLE'),
+(@trip7, 'A10', 1, 'AVAILABLE'),
+(@trip7, 'B10', 1, 'AVAILABLE'),
+(@trip7, 'A11', 1, 'AVAILABLE'),
+(@trip7, 'B11', 1, 'AVAILABLE'),
+(@trip7, 'A12', 1, 'AVAILABLE'),
+(@trip7, 'B12', 2, 'AVAILABLE'),
+(@trip7, 'A13', 2, 'AVAILABLE'),
+(@trip7, 'B13', 2, 'AVAILABLE'),
+(@trip7, 'A14', 2, 'AVAILABLE'),
+(@trip7, 'B14', 2, 'AVAILABLE'),
+(@trip7, 'A15', 2, 'AVAILABLE'),
+(@trip7, 'B15', 2, 'AVAILABLE'),
+(@trip7, 'A16', 2, 'AVAILABLE'),
+(@trip7, 'B16', 2, 'AVAILABLE'),
+(@trip7, 'A17', 2, 'AVAILABLE'),
+(@trip7, 'B17', 2, 'AVAILABLE'),
+(@trip7, 'A18', 2, 'AVAILABLE'),
+(@trip7, 'B18', 2, 'AVAILABLE'),
+(@trip7, 'A19', 2, 'AVAILABLE'),
+(@trip7, 'B19', 2, 'AVAILABLE'),
+(@trip7, 'A20', 2, 'AVAILABLE'),
+(@trip7, 'B20', 2, 'AVAILABLE'),
+(@trip7, 'A21', 2, 'AVAILABLE'),
+(@trip7, 'B21', 2, 'AVAILABLE'),
+(@trip7, 'A22', 2, 'AVAILABLE'),
+(@trip7, 'B22', 2, 'AVAILABLE'),
+(@trip7, 'A23', 2, 'AVAILABLE');
+-- trip 8 (43A-11111, 40 ghế)
+INSERT INTO seats (trip_id, seat_number, floor, status) VALUES
+(@trip8, 'A01', 1, 'AVAILABLE'),
+(@trip8, 'B01', 1, 'AVAILABLE'),
+(@trip8, 'A02', 1, 'AVAILABLE'),
+(@trip8, 'B02', 1, 'AVAILABLE'),
+(@trip8, 'A03', 1, 'AVAILABLE'),
+(@trip8, 'B03', 1, 'AVAILABLE'),
+(@trip8, 'A04', 1, 'AVAILABLE'),
+(@trip8, 'B04', 1, 'AVAILABLE'),
+(@trip8, 'A05', 1, 'AVAILABLE'),
+(@trip8, 'B05', 1, 'AVAILABLE'),
+(@trip8, 'A06', 1, 'AVAILABLE'),
+(@trip8, 'B06', 1, 'AVAILABLE'),
+(@trip8, 'A07', 1, 'AVAILABLE'),
+(@trip8, 'B07', 1, 'AVAILABLE'),
+(@trip8, 'A08', 1, 'AVAILABLE'),
+(@trip8, 'B08', 1, 'AVAILABLE'),
+(@trip8, 'A09', 1, 'AVAILABLE'),
+(@trip8, 'B09', 1, 'AVAILABLE'),
+(@trip8, 'A10', 1, 'AVAILABLE'),
+(@trip8, 'B10', 1, 'AVAILABLE'),
+(@trip8, 'A11', 2, 'AVAILABLE'),
+(@trip8, 'B11', 2, 'AVAILABLE'),
+(@trip8, 'A12', 2, 'AVAILABLE'),
+(@trip8, 'B12', 2, 'AVAILABLE'),
+(@trip8, 'A13', 2, 'AVAILABLE'),
+(@trip8, 'B13', 2, 'AVAILABLE'),
+(@trip8, 'A14', 2, 'AVAILABLE'),
+(@trip8, 'B14', 2, 'AVAILABLE'),
+(@trip8, 'A15', 2, 'AVAILABLE'),
+(@trip8, 'B15', 2, 'AVAILABLE'),
+(@trip8, 'A16', 2, 'AVAILABLE'),
+(@trip8, 'B16', 2, 'AVAILABLE'),
+(@trip8, 'A17', 2, 'AVAILABLE'),
+(@trip8, 'B17', 2, 'AVAILABLE'),
+(@trip8, 'A18', 2, 'AVAILABLE'),
+(@trip8, 'B18', 2, 'AVAILABLE'),
+(@trip8, 'A19', 2, 'AVAILABLE'),
+(@trip8, 'B19', 2, 'AVAILABLE'),
+(@trip8, 'A20', 2, 'AVAILABLE'),
+(@trip8, 'B20', 2, 'AVAILABLE');
+
+INSERT INTO users (username, password_hash, role) VALUES
+('admin',     '$2a$12$3j3vJytpWL4cJuRgUVjxT.3qXlGPABv.Tzk5/dtxb7Tq2IS2n2J.W', 'ADMIN'),
+('staff1',    '$2a$12$3j3vJytpWL4cJuRgUVjxT.3qXlGPABv.Tzk5/dtxb7Tq2IS2n2J.W', 'STAFF'),
+('passenger1','$2a$12$3j3vJytpWL4cJuRgUVjxT.3qXlGPABv.Tzk5/dtxb7Tq2IS2n2J.W', 'PASSENGER');
+
+INSERT INTO user_profiles (user_id, full_name, phone, email)
+SELECT u.id, t.full_name, t.phone, t.email
+FROM (
+    SELECT 'admin'       AS uname, 'Quản trị viên'  AS full_name, '0900000001' AS phone, 'admin@busticketpro.vn'   AS email UNION ALL
+    SELECT 'staff1',              'Nhân viên A',    '0900000002',              'staff1@busticketpro.vn'             UNION ALL
+    SELECT 'passenger1',          'Khách hàng mẫu', '0900000003',              'passenger1@email.com'
+) AS t JOIN users u ON u.username = t.uname;

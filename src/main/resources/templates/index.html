@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Trang chủ')}"></head>
+<body>
+
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<div class="page">
+    <div class="card text-center" style="padding:40px 24px;margin-bottom:20px">
+        <div style="font-size:36px">🚌</div>
+        <h2 style="font-size:22px;font-weight:700;color:var(--navy);margin:10px 0 6px">
+            Đặt vé xe khách liên tỉnh
+        </h2>
+        <p class="text-muted">Nhanh chóng, tiện lợi, an toàn</p>
+        <div class="mt-16" style="display:flex;gap:10px;justify-content:center">
+            <a th:href="@{/trips/search}" class="btn btn-primary">🔍 Tìm chuyến xe</a>
+            <a th:href="@{/booking/lookup}" class="btn btn-outline">📋 Tra cứu vé</a>
+        </div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px">
+        <div class="card text-center">
+            <div style="font-size:28px;margin-bottom:8px">🗺️</div>
+            <div style="font-weight:600;color:var(--navy);margin-bottom:4px">Chọn tuyến đường</div>
+            <p class="text-muted">Chọn điểm đi, điểm đến và ngày khởi hành</p>
+        </div>
+        <div class="card text-center">
+            <div style="font-size:28px;margin-bottom:8px">💺</div>
+            <div style="font-weight:600;color:var(--navy);margin-bottom:4px">Chọn ghế ngồi</div>
+            <p class="text-muted">Xem sơ đồ ghế và chọn vị trí phù hợp</p>
+        </div>
+        <div class="card text-center">
+            <div style="font-size:28px;margin-bottom:8px">🎫</div>
+            <div style="font-weight:600;color:var(--navy);margin-bottom:4px">Nhận mã vé</div>
+            <p class="text-muted">Đặt vé thành công, đến quầy thanh toán</p>
+        </div>
+    </div>
+</div>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

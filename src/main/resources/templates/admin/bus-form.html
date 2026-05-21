@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Thêm / Sửa xe')}"></head>
+<body>
+
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<div class="page">
+    <div class="page-title" th:text="${busId != null} ? 'Chỉnh sửa xe' : 'Thêm xe mới'">Xe</div>
+
+    <div class="card" style="max-width:580px">
+        <div th:if="${error}" class="alert alert-error" th:text="${error}"></div>
+
+        <form th:if="${busId == null}"
+              th:action="@{/admin/buses}"
+              th:object="${busRequest}"
+              method="post">
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Biển số xe <span style="color:var(--red)">*</span></label>
+                    <input type="text" th:field="*{licensePlate}" class="form-control" placeholder="VD: 29B-12345"/>
+                    <div class="field-error" th:if="${#fields.hasErrors('licensePlate')}" th:errors="*{licensePlate}"></div>
+                </div>
+                <div class="form-group">
+                    <label>Loại xe <span style="color:var(--red)">*</span></label>
+                    <select th:field="*{busType}" class="form-control">
+                        <option value="">-- Chọn loại xe --</option>
+                        <option value="Ghế ngồi 29 chỗ">Ghế ngồi 29 chỗ</option>
+                        <option value="Ghế ngồi 45 chỗ">Ghế ngồi 45 chỗ</option>
+                        <option value="Giường nằm 40 chỗ">Giường nằm 40 chỗ</option>
+                        <option value="Limousine 22 chỗ">Limousine 22 chỗ</option>
+                    </select>
+                    <div class="field-error" th:if="${#fields.hasErrors('busType')}" th:errors="*{busType}"></div>
+                </div>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Tổng số ghế <span style="color:var(--red)">*</span></label>
+                    <input type="number" th:field="*{totalSeats}" class="form-control" placeholder="VD: 45" min="1"/>
+                    <div class="field-error" th:if="${#fields.hasErrors('totalSeats')}" th:errors="*{totalSeats}"></div>
+                </div>
+                <div class="form-group">
+                    <label>Hãng xe</label>
+                    <input type="text" th:field="*{brand}" class="form-control" placeholder="Thaco, Fuso..."/>
+                </div>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Tên tài xế</label>
+                    <input type="text" th:field="*{driverName}" class="form-control" placeholder="Nguyễn Văn A"/>
+                </div>
+                <div class="form-group">
+                    <label>SĐT tài xế</label>
+                    <input type="text" th:field="*{driverPhone}" class="form-control" placeholder="0901234567"/>
+                </div>
+            </div>
+
+            <hr class="divider"/>
+            <div class="flex-end">
+                <a th:href="@{/admin/buses}" class="btn btn-outline">Hủy</a>
+                <button type="submit" class="btn btn-primary">Thêm xe</button>
+            </div>
+        </form>
+
+        <form th:if="${busId != null}"
+              th:action="@{/admin/buses/{id}(id=${busId})}"
+              th:object="${busRequest}"
+              method="post">
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Biển số xe <span style="color:var(--red)">*</span></label>
+                    <input type="text" th:field="*{licensePlate}" class="form-control" placeholder="VD: 29B-12345"/>
+                    <div class="field-error" th:if="${#fields.hasErrors('licensePlate')}" th:errors="*{licensePlate}"></div>
+                </div>
+                <div class="form-group">
+                    <label>Loại xe <span style="color:var(--red)">*</span></label>
+                    <select th:field="*{busType}" class="form-control">
+                        <option value="">-- Chọn loại xe --</option>
+                        <option value="Ghế ngồi 29 chỗ">Ghế ngồi 29 chỗ</option>
+                        <option value="Ghế ngồi 45 chỗ">Ghế ngồi 45 chỗ</option>
+                        <option value="Giường nằm 40 chỗ">Giường nằm 40 chỗ</option>
+                        <option value="Limousine 22 chỗ">Limousine 22 chỗ</option>
+                    </select>
+                    <div class="field-error" th:if="${#fields.hasErrors('busType')}" th:errors="*{busType}"></div>
+                </div>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Tổng số ghế <span style="color:var(--red)">*</span></label>
+                    <input type="number" th:field="*{totalSeats}" class="form-control" placeholder="VD: 45" min="1"/>
+                    <div class="field-error" th:if="${#fields.hasErrors('totalSeats')}" th:errors="*{totalSeats}"></div>
+                </div>
+                <div class="form-group">
+                    <label>Hãng xe</label>
+                    <input type="text" th:field="*{brand}" class="form-control" placeholder="Thaco, Fuso..."/>
+                </div>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Tên tài xế</label>
+                    <input type="text" th:field="*{driverName}" class="form-control" placeholder="Nguyễn Văn A"/>
+                </div>
+                <div class="form-group">
+                    <label>SĐT tài xế</label>
+                    <input type="text" th:field="*{driverPhone}" class="form-control" placeholder="0901234567"/>
+                </div>
+            </div>
+
+            <hr class="divider"/>
+            <div class="flex-end">
+                <a th:href="@{/admin/buses}" class="btn btn-outline">Hủy</a>
+                <button type="submit" class="btn btn-primary">Lưu thay đổi</button>
+            </div>
+        </form>
+
+    </div>
+</div>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

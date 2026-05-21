@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Đăng nhập')}"></head>
+<body>
+<style>
+    .auth-wrapper {
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: var(--gray-100);
+        padding: 24px;
+    }
+    .auth-card {
+        background: var(--white);
+        border: 1px solid var(--gray-200);
+        border-radius: var(--radius);
+        padding: 36px 32px;
+        width: 100%;
+        max-width: 400px;
+        box-shadow: 0 4px 16px rgba(0,0,0,0.07);
+    }
+    .auth-logo { text-align: center; margin-bottom: 24px; }
+    .auth-logo h1 { font-size: 18px; font-weight: 700; color: var(--navy); }
+    .auth-logo p  { font-size: 12px; color: var(--gray-500); margin-top: 3px; }
+    .auth-footer  { text-align: center; margin-top: 16px; font-size: 13px; color: var(--gray-500); }
+    .auth-footer a { color: var(--blue); text-decoration: none; font-weight: 500; }
+</style>
+
+<div class="auth-wrapper">
+    <div class="auth-card">
+
+        <div class="auth-logo">
+            <h1>🚌 BusTicket Pro</h1>
+            <p>Hệ thống đặt vé xe khách liên tỉnh</p>
+        </div>
+
+        <div th:if="${param.error}"  class="alert alert-error">Sai tên đăng nhập hoặc mật khẩu.</div>
+        <div th:if="${param.logout}" class="alert alert-info">Bạn đã đăng xuất thành công.</div>
+        <div th:if="${success}"      class="alert alert-success" th:text="${success}"></div>
+
+        <form th:action="@{/auth/login}" method="post">
+
+            <div class="form-group">
+                <label>Tên đăng nhập</label>
+                <input type="text" name="username" class="form-control" placeholder="Nhập tên đăng nhập" required autofocus/>
+            </div>
+            <div class="form-group">
+                <label>Mật khẩu</label>
+                <input type="password" name="password" class="form-control" placeholder="Nhập mật khẩu" required/>
+            </div>
+
+            <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center;padding:10px;">
+                Đăng nhập
+            </button>
+        </form>
+
+        <div class="auth-footer">
+            Chưa có tài khoản? <a th:href="@{/auth/register}">Đăng ký ngay</a>
+        </div>
+
+        <hr class="divider"/>
+        <div style="font-size:12px;color:#9ca3af;text-align:center;">
+            Demo — pass cho tất cả: <code>password123</code><br/>
+            <strong>admin</strong> · <strong>staff1</strong> · <strong>passenger1</strong>
+        </div>
+
+    </div>
+</div>
+</body>
+</html>

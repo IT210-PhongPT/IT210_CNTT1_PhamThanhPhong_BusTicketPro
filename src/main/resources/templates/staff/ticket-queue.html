@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Duyệt vé')}"></head>
+<body>
+
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<div class="page">
+  <div class="page-title">Duyệt vé — Chờ thanh toán</div>
+  <div th:replace="~{fragments/layout :: alerts}"></div>
+
+  <div class="card">
+    <div th:if="${#lists.isEmpty(tickets)}" class="empty">
+      <p>Không có vé nào đang chờ duyệt.</p>
+    </div>
+
+    <div th:unless="${#lists.isEmpty(tickets)}" class="table-wrap">
+      <table>
+        <thead>
+        <tr>
+          <th>Mã vé</th>
+          <th>Hành khách</th>
+          <th>SĐT</th>
+          <th>Tuyến đường</th>
+          <th>Khởi hành</th>
+          <th>Ghế</th>
+          <th>Tiền vé</th>
+          <th>Đặt lúc</th>
+          <th>Thao tác</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="t : ${tickets}">
+          <td><strong th:text="${t.ticketCode}" style="letter-spacing:0.5px"></strong></td>
+          <td th:text="${t.passengerName}"></td>
+          <td th:text="${t.passengerPhone}"></td>
+          <td th:text="${t.originName} + ' → ' + ${t.destinationName}"></td>
+          <td th:text="${#temporals.format(t.departureTime, 'HH:mm dd/MM')}"></td>
+          <td th:text="${t.seatNumber}"></td>
+          <td th:text="${#numbers.formatDecimal(t.totalPrice, 0, 'COMMA', 0, 'POINT')} + ' đ'"></td>
+          <td th:text="${#temporals.format(t.bookedAt, 'HH:mm dd/MM')}"></td>
+          <td>
+            <div style="display:flex;gap:5px">
+              <form th:action="@{/staff/tickets/{id}/confirm(id=${t.id})}" method="post"
+                    onsubmit="return confirm('Xác nhận đã nhận thanh toán?')">
+                <button type="submit" class="btn btn-success btn-xs">✓ Duyệt</button>
+              </form>
+
+              <form th:action="@{/staff/tickets/{id}/cancel(id=${t.id})}" method="post"
+                    onsubmit="return confirm('Hủy vé và giải phóng ghế?')">
+                <input type="hidden" name="reason" value="Khách không thanh toán"/>
+                <button type="submit" class="btn btn-danger btn-xs">✗ Hủy</button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

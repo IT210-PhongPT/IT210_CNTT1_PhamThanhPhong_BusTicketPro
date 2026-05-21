@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Quản lý xe')}"></head>
+<body>
+
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<div class="page">
+    <div class="flex-between mb-16" style="align-items:center">
+        <div class="page-title" style="margin:0">Quản lý xe</div>
+        <a th:href="@{/admin/buses/new}" class="btn btn-primary">+ Thêm xe mới</a>
+    </div>
+    <div th:replace="~{fragments/layout :: alerts}"></div>
+
+    <div class="card">
+        <div th:if="${#lists.isEmpty(buses)}" class="empty">
+            <p>Chưa có xe nào trong hệ thống.</p>
+        </div>
+
+        <div th:unless="${#lists.isEmpty(buses)}" class="table-wrap">
+            <table>
+                <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Biển số xe</th>
+                    <th>Loại xe</th>
+                    <th>Số ghế</th>
+                    <th>Hãng xe</th>
+                    <th>Tài xế</th>
+                    <th>SĐT tài xế</th>
+                    <th>Trạng thái</th>
+                    <th>Thao tác</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="bus, stat : ${buses}">
+                    <td th:text="${stat.count}" style="color:var(--gray-500)"></td>
+                    <td><strong th:text="${bus.licensePlate}"></strong></td>
+                    <td th:text="${bus.busType}"></td>
+                    <td th:text="${bus.totalSeats}"></td>
+                    <td th:text="${bus.brand ?: '—'}"></td>
+                    <td th:text="${bus.driverName ?: '—'}"></td>
+                    <td th:text="${bus.driverPhone ?: '—'}"></td>
+                    <td>
+                        <span th:if="${bus.active}" class="badge badge-paid">Hoạt động</span>
+                        <span th:unless="${bus.active}" class="badge badge-cancelled">Ngừng</span>
+                    </td>
+                    <td>
+                        <div style="display:flex;gap:5px">
+                            <a th:href="@{/admin/buses/{id}/edit(id=${bus.id})}"
+                               class="btn btn-outline btn-xs">Sửa</a>
+                            <form th:action="@{/admin/buses/{id}/delete(id=${bus.id})}" method="post"
+                                  onsubmit="return confirm('Xác nhận xóa xe này?')">
+                                <button type="submit" class="btn btn-danger btn-xs">Xóa</button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

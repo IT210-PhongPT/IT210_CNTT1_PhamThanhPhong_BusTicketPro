@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Tra cứu vé')}"></head>
+<body>
+
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<div class="page">
+    <div class="page-title">Tra cứu vé</div>
+
+    <div class="card" style="max-width:480px">
+        <div class="card-title">Nhập thông tin tra cứu</div>
+
+        <form th:action="@{/booking/lookup}" method="post" th:object="${ticketLookupRequest}">
+
+            <div class="form-group">
+                <label>Mã vé <span style="color:var(--red)">*</span></label>
+                <input type="text" th:field="*{ticketCode}" class="form-control"
+                       placeholder="VD: BTP-A1B2C3D4" style="text-transform:uppercase"/>
+                <div class="field-error" th:if="${#fields.hasErrors('ticketCode')}" th:errors="*{ticketCode}"></div>
+            </div>
+
+            <div class="form-group">
+                <label>Số điện thoại đặt vé <span style="color:var(--red)">*</span></label>
+                <input type="text" th:field="*{phone}" class="form-control" placeholder="0901234567"/>
+                <div class="field-error" th:if="${#fields.hasErrors('phone')}" th:errors="*{phone}"></div>
+            </div>
+
+            <div class="flex-end mt-8">
+                <button type="submit" class="btn btn-primary">🔍 Tra cứu</button>
+            </div>
+        </form>
+    </div>
+
+    <div th:if="${error}" class="alert alert-error mt-16" style="max-width:480px" th:text="${error}"></div>
+
+    <div th:if="${ticket}" class="card mt-16" style="max-width:700px">
+        <div class="flex-between mb-16">
+            <div class="card-title" style="margin:0">Thông tin vé</div>
+            <strong th:text="${ticket.ticketCode}"
+                    style="font-size:13px;color:var(--navy);letter-spacing:0.5px"></strong>
+        </div>
+
+        <div class="ticket-info">
+
+            <div class="info-field">
+                <label>Họ tên hành khách</label>
+                <p th:text="${ticket.passengerName}"></p>
+            </div>
+            <div class="info-field">
+                <label>Số điện thoại</label>
+                <p th:text="${ticket.passengerPhone}"></p>
+            </div>
+            <div class="info-field">
+                <label>Trạng thái vé</label>
+                <p>
+                    <span class="badge badge-pending"   th:if="${ticket.status.name() == 'PENDING'}">Chờ thanh toán</span>
+                    <span class="badge badge-paid"      th:if="${ticket.status.name() == 'PAID'}">Đã thanh toán</span>
+                    <span class="badge badge-cancelled" th:if="${ticket.status.name() == 'CANCELLED'}">Đã hủy</span>
+                </p>
+            </div>
+
+            <hr class="divider" style="grid-column:1/-1"/>
+
+            <div class="info-field">
+                <label>Tuyến đường</label>
+                <p th:text="${ticket.originName} + ' → ' + ${ticket.destinationName}"></p>
+            </div>
+            <div class="info-field">
+                <label>Giờ khởi hành</label>
+                <p th:text="${#temporals.format(ticket.departureTime, 'HH:mm – dd/MM/yyyy')}"></p>
+            </div>
+            <div class="info-field">
+                <label>Giờ đến (dự kiến)</label>
+                <p th:text="${ticket.arrivalTime != null ? #temporals.format(ticket.arrivalTime, 'HH:mm – dd/MM/yyyy') : '—'}"></p>
+            </div>
+
+            <hr class="divider" style="grid-column:1/-1"/>
+
+            <div class="info-field">
+                <label>Biển số xe</label>
+                <p th:text="${ticket.licensePlate}"></p>
+            </div>
+            <div class="info-field">
+                <label>Loại xe</label>
+                <p th:text="${ticket.busType}"></p>
+            </div>
+            <div class="info-field">
+                <label>Tài xế</label>
+                <p th:text="${ticket.driverName != null ? ticket.driverName : '—'}"></p>
+            </div>
+
+            <hr class="divider" style="grid-column:1/-1"/>
+
+            <div class="info-field">
+                <label>Số ghế</label>
+                <p th:text="${ticket.seatNumber}"></p>
+            </div>
+            <div class="info-field">
+                <label>Tầng</label>
+                <p th:text="${ticket.floor == 1 ? 'Tầng 1 (Dưới)' : 'Tầng 2 (Trên)'}"></p>
+            </div>
+            <div class="info-field">
+                <label>Tổng tiền</label>
+                <p style="color:var(--green);font-weight:700"
+                   th:text="${#numbers.formatDecimal(ticket.totalPrice, 0, 'COMMA', 0, 'POINT')} + ' đ'"></p>
+            </div>
+
+        </div>
+    </div>
+
+</div>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

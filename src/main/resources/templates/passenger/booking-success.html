@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Đặt vé thành công')}"></head>
+<body>
+
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<div class="page-wrapper" style="max-width:640px;">
+    <div class="card text-center" style="padding:40px 32px;">
+
+        <div style="font-size:48px;margin-bottom:12px;">✅</div>
+        <h2 style="font-size:20px;color:#2e7d32;margin-bottom:6px;">Đặt vé thành công!</h2>
+        <p style="color:#6b7280;font-size:13px;margin-bottom:24px;">
+            Vé đang ở trạng thái <strong>Chờ thanh toán</strong>. Vui lòng thanh toán tại quầy hoặc liên hệ nhân viên.
+        </p>
+
+        <div th:if="${ticket}" style="background:#f5f6fa;border-radius:6px;padding:20px;text-align:left;margin-bottom:24px;">
+            <div class="info-grid">
+                <div class="info-item">
+                    <label>Mã vé</label>
+                    <p style="font-family:monospace;font-size:16px;color:#1a3a5c;font-weight:700;"
+                       th:text="${ticket.ticketCode}"></p>
+                </div>
+                <div class="info-item">
+                    <label>Trạng thái</label>
+                    <p><span class="badge-status badge-pending">Chờ thanh toán</span></p>
+                </div>
+                <div class="info-item">
+                    <label>Tuyến đường</label>
+                    <p th:text="${ticket.originName} + ' → ' + ${ticket.destinationName}"></p>
+                </div>
+                <div class="info-item">
+                    <label>Khởi hành</label>
+                    <p th:text="${#temporals.format(ticket.departureTime, 'HH:mm — dd/MM/yyyy')}"></p>
+                </div>
+                <div class="info-item">
+                    <label>Số ghế</label>
+                    <p th:text="'Ghế ' + ${ticket.seatNumber} + ' (Tầng ' + ${ticket.floor} + ')'"></p>
+                </div>
+                <div class="info-item">
+                    <label>Tổng tiền</label>
+                    <p style="color:#2e7d32;font-weight:700;"
+                       th:text="${#numbers.formatInteger(ticket.totalPrice, 0, 'COMMA')} + ' ₫'"></p>
+                </div>
+            </div>
+        </div>
+
+        <div style="display:flex;gap:10px;justify-content:center;">
+            <a th:href="@{/booking/lookup}" class="btn btn-outline">Tra cứu vé</a>
+            <a th:href="@{/trips/search}"   class="btn btn-primary">Đặt thêm vé</a>
+        </div>
+    </div>
+</div>
+
+<div th:replace="~{fragments/layout :: footer}"></div>
+</body>
+</html>

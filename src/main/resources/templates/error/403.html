@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Không có quyền truy cập')}"></head>
+<body>
+
+<nav th:replace="~{fragments/layout :: navbar}"></nav>
+
+<div class="page">
+    <div class="card empty" style="max-width:480px;margin:60px auto">
+        <div style="font-size:48px">🔒</div>
+        <div style="font-size:20px;font-weight:600;color:var(--navy);margin-top:12px">
+            Không có quyền truy cập
+        </div>
+        <p class="mt-8">
+            Bạn không có quyền truy cập trang này.<br/>
+            Vui lòng đăng nhập với tài khoản phù hợp.
+        </p>
+        <div class="mt-16">
+            <a th:href="@{/}" class="btn btn-primary">Về trang chủ</a>
+        </div>
+    </div>
+</div>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

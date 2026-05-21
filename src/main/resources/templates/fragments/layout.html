@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+
+<head th:fragment="head(title)">
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title th:text="${title} + ' | Bus Ticket Pro'">Bus Ticket Pro</title>
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        :root {
+            --navy:      #1e3a5f;
+            --navy-dark: #162d4a;
+            --blue:      #2563eb;
+            --green:     #16a34a;
+            --red:       #dc2626;
+            --orange:    #ea580c;
+            --gray-50:   #f8f9fa;
+            --gray-100:  #f1f3f5;
+            --gray-200:  #e9ecef;
+            --gray-300:  #dee2e6;
+            --gray-500:  #6c757d;
+            --gray-700:  #495057;
+            --gray-900:  #212529;
+            --white:     #ffffff;
+            --radius:    5px;
+            --shadow:    0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.04);
+        }
+
+        body {
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            font-size: 14px;
+            line-height: 1.55;
+            color: var(--gray-900);
+            background: var(--gray-100);
+            min-height: 100vh;
+        }
+
+        .navbar {
+            background: var(--navy);
+            padding: 0 32px;
+            height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        .navbar-brand {
+            font-size: 15px;
+            font-weight: 700;
+            color: #fff;
+            text-decoration: none;
+            letter-spacing: 0.3px;
+        }
+        .navbar-brand span { color: #93c5fd; }
+        .nav-links { display: flex; align-items: center; gap: 2px; }
+        .nav-links a, .nav-btn {
+            color: rgba(255,255,255,0.82);
+            text-decoration: none;
+            padding: 6px 11px;
+            border-radius: var(--radius);
+            font-size: 13px;
+            border: none;
+            background: none;
+            cursor: pointer;
+            transition: background 0.12s;
+        }
+        .nav-links a:hover, .nav-btn:hover { background: rgba(255,255,255,0.10); color: #fff; }
+        .nav-badge {
+            background: #93c5fd;
+            color: var(--navy);
+            font-size: 10px;
+            font-weight: 700;
+            padding: 1px 5px;
+            border-radius: 8px;
+            margin-left: 3px;
+            vertical-align: middle;
+        }
+
+        .page { max-width: 1080px; margin: 0 auto; padding: 28px 20px 48px; }
+        .page-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: var(--navy);
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .page-title::after {
+            content: '';
+            flex: 1;
+            height: 1px;
+            background: var(--gray-200);
+            margin-left: 8px;
+        }
+
+        .card {
+            background: var(--white);
+            border: 1px solid var(--gray-200);
+            border-radius: var(--radius);
+            padding: 22px 24px;
+            box-shadow: var(--shadow);
+        }
+        .card + .card { margin-top: 14px; }
+        .card-title { font-size: 14px; font-weight: 600; color: var(--gray-700); margin-bottom: 14px; }
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+
+        .form-group { margin-bottom: 13px; }
+        label {
+            display: block;
+            font-size: 12.5px;
+            font-weight: 500;
+            color: var(--gray-700);
+            margin-bottom: 4px;
+        }
+        .form-control, select.form-control {
+            width: 100%;
+            padding: 7px 10px;
+            border: 1px solid var(--gray-300);
+            border-radius: var(--radius);
+            font-size: 13.5px;
+            color: var(--gray-900);
+            background: var(--white);
+            transition: border-color 0.12s, box-shadow 0.12s;
+        }
+        .form-control:focus {
+            outline: none;
+            border-color: var(--blue);
+            box-shadow: 0 0 0 3px rgba(37,99,235,0.10);
+        }
+        .form-row   { display: grid; grid-template-columns: 1fr 1fr;     gap: 12px; }
+        .form-row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+        .field-error { color: var(--red); font-size: 11.5px; margin-top: 3px; }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 7px 16px;
+            border-radius: var(--radius);
+            font-size: 13px;
+            font-weight: 500;
+            border: 1px solid transparent;
+            cursor: pointer;
+            text-decoration: none;
+            transition: opacity 0.12s, background 0.12s;
+            white-space: nowrap;
+        }
+        .btn:hover { opacity: 0.86; }
+        .btn-primary { background: var(--navy);  color: #fff; border-color: var(--navy); }
+        .btn-success { background: var(--green); color: #fff; border-color: var(--green); }
+        .btn-danger  { background: var(--red);   color: #fff; border-color: var(--red); }
+        .btn-outline {
+            background: transparent;
+            color: var(--navy);
+            border-color: var(--navy);
+        }
+        .btn-sm { padding: 4px 10px; font-size: 12px; }
+        .btn-xs { padding: 3px 8px;  font-size: 11px; }
+
+        .table-wrap { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; font-size: 13px; }
+        thead th {
+            background: var(--gray-50);
+            color: var(--gray-500);
+            font-weight: 600;
+            text-align: left;
+            padding: 9px 12px;
+            border-bottom: 2px solid var(--gray-200);
+            white-space: nowrap;
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+        }
+        tbody td {
+            padding: 9px 12px;
+            border-bottom: 1px solid var(--gray-100);
+            vertical-align: middle;
+        }
+        tbody tr:last-child td { border-bottom: none; }
+        tbody tr:hover td { background: var(--gray-50); }
+
+        .alert {
+            padding: 10px 14px;
+            border-radius: var(--radius);
+            font-size: 13px;
+            margin-bottom: 16px;
+            border-left: 3px solid;
+        }
+        .alert-success { background: #f0fdf4; border-color: var(--green); color: #15803d; }
+        .alert-error   { background: #fef2f2; border-color: var(--red);   color: #b91c1c; }
+        .alert-info    { background: #eff6ff; border-color: var(--blue);   color: #1d4ed8; }
+        .alert-warning { background: #fff7ed; border-color: var(--orange); color: #c2410c; }
+
+        .badge {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-size: 11px;
+            font-weight: 600;
+        }
+        .badge-pending   { background: #fff7ed; color: #c2410c; }
+        .badge-paid      { background: #f0fdf4; color: #15803d; }
+        .badge-cancelled { background: #fef2f2; color: #b91c1c; }
+        .badge-available { background: #f0fdf4; color: #15803d; }
+        .badge-booked    { background: #fef2f2; color: #b91c1c; }
+        .badge-scheduled { background: #eff6ff; color: #1d4ed8; }
+
+        .auth-page {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: var(--gray-100);
+        }
+        .auth-box {
+            background: var(--white);
+            border: 1px solid var(--gray-200);
+            border-radius: var(--radius);
+            padding: 36px 32px;
+            width: 100%;
+            max-width: 400px;
+            box-shadow: 0 4px 16px rgba(0,0,0,0.07);
+        }
+        .auth-logo { text-align: center; margin-bottom: 24px; }
+        .auth-logo h1 { font-size: 18px; font-weight: 700; color: var(--navy); }
+        .auth-logo p  { font-size: 12px; color: var(--gray-500); margin-top: 3px; }
+        .auth-foot { text-align: center; margin-top: 16px; font-size: 13px; color: var(--gray-500); }
+        .auth-foot a { color: var(--blue); text-decoration: none; font-weight: 500; }
+
+        .bus-frame {
+            background: var(--gray-50);
+            border: 1px solid var(--gray-200);
+            border-radius: 8px;
+            padding: 20px;
+            display: inline-block;
+        }
+        .bus-front {
+            text-align: center;
+            font-size: 11px;
+            color: var(--gray-500);
+            margin-bottom: 12px;
+            padding-bottom: 10px;
+            border-bottom: 2px dashed var(--gray-200);
+        }
+        .seat-floor { margin-bottom: 16px; }
+        .seat-floor-label {
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--gray-500);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 8px;
+        }
+        .seat-row {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            margin-bottom: 6px;
+        }
+        .seat-aisle { width: 20px; }
+        .seat {
+            width: 44px; height: 40px;
+            border-radius: 5px;
+            border: 1px solid var(--gray-300);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 11px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.1s;
+            user-select: none;
+        }
+        .seat.available { background: #f0fdf4; border-color: #86efac; color: #15803d; }
+        .seat.available:hover { background: #dcfce7; border-color: #4ade80; }
+        .seat.pending   { background: #fff7ed; border-color: #fdba74; color: #c2410c; cursor: not-allowed; }
+        .seat.booked    { background: #fef2f2; border-color: #fca5a5; color: #b91c1c; cursor: not-allowed; }
+        .seat.selected  { background: var(--navy); border-color: var(--navy); color: #fff; }
+        .seat-legend {
+            display: flex;
+            gap: 16px;
+            flex-wrap: wrap;
+            margin-bottom: 14px;
+        }
+        .legend-item { display: flex; align-items: center; gap: 5px; font-size: 12px; color: var(--gray-500); }
+        .legend-dot { width: 12px; height: 12px; border-radius: 3px; border: 1px solid; }
+
+        .trip-card {
+            background: var(--white);
+            border: 1px solid var(--gray-200);
+            border-radius: var(--radius);
+            padding: 16px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            margin-bottom: 10px;
+            box-shadow: var(--shadow);
+            transition: border-color 0.12s;
+        }
+        .trip-card:hover { border-color: var(--gray-300); }
+        .trip-route { font-size: 15px; font-weight: 600; color: var(--navy); }
+        .trip-meta  { font-size: 12px; color: var(--gray-500); margin-top: 3px; }
+        .trip-price { font-size: 17px; font-weight: 700; color: var(--green); white-space: nowrap; }
+        .trip-seats { font-size: 12px; color: var(--gray-500); }
+
+        .ticket-info {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 14px;
+        }
+        .info-field label {
+            font-size: 11px;
+            color: var(--gray-500);
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+            margin-bottom: 2px;
+        }
+        .info-field p {
+            font-size: 14px;
+            color: var(--gray-900);
+            font-weight: 500;
+        }
+
+        .divider { border: none; border-top: 1px solid var(--gray-200); margin: 18px 0; }
+        .text-center { text-align: center; }
+        .text-right  { text-align: right; }
+        .text-muted  { color: var(--gray-500); font-size: 12px; }
+        .flex-between { display: flex; justify-content: space-between; align-items: center; }
+        .flex-end     { display: flex; justify-content: flex-end; align-items: center; gap: 8px; }
+        .gap-8  { gap: 8px; }
+        .mt-8   { margin-top: 8px; }
+        .mt-16  { margin-top: 16px; }
+        .mb-16  { margin-bottom: 16px; }
+        .empty  { text-align: center; padding: 48px 20px; color: var(--gray-500); }
+        .empty p { font-size: 14px; margin-top: 8px; }
+
+        .footer {
+            text-align: center;
+            padding: 18px;
+            font-size: 12px;
+            color: var(--gray-500);
+            border-top: 1px solid var(--gray-200);
+            background: var(--white);
+            margin-top: 48px;
+        }
+    </style>
+</head>
+
+<nav th:fragment="navbar" class="navbar">
+    <a th:href="@{/}" class="navbar-brand">🚌 Bus<span>Ticket</span> Pro</a>
+    <div class="nav-links">
+        <a th:href="@{/trips/search}">Tìm chuyến xe</a>
+        <a th:href="@{/booking/lookup}">Tra cứu vé</a>
+
+        <th:block sec:authorize="isAnonymous()">
+            <a th:href="@{/auth/login}">Đăng nhập</a>
+            <a th:href="@{/auth/register}">Đăng ký</a>
+        </th:block>
+
+        <th:block sec:authorize="isAuthenticated()">
+            <a th:href="@{/booking/my-tickets}">Vé của tôi</a>
+            <a th:href="@{/profile}">Hồ sơ</a>
+            <a sec:authorize="hasAnyRole('STAFF','ADMIN')" th:href="@{/staff/tickets}">
+                Duyệt vé <span class="nav-badge">Staff</span>
+            </a>
+            <a sec:authorize="hasRole('ADMIN')" th:href="@{/admin/buses}">
+                Quản lý xe <span class="nav-badge">Admin</span>
+            </a>
+            <form th:action="@{/auth/logout}" method="post" style="display:inline">
+                <button type="submit" class="nav-btn">
+                    Đăng xuất
+                </button>
+            </form>
+        </th:block>
+    </div>
+</nav>
+
+<div th:fragment="alerts">
+    <div th:if="${success}" class="alert alert-success" th:text="${success}"></div>
+    <div th:if="${error}"   class="alert alert-error"   th:text="${error}"></div>
+    <div th:if="${info}"    class="alert alert-info"     th:text="${info}"></div>
+    <div th:if="${warning}" class="alert alert-warning"  th:text="${warning}"></div>
+</div>
+
+<footer th:fragment="footer" class="footer">
+    © 2025 Bus Ticket Pro &mdash; Hệ thống đặt vé xe khách liên tỉnh
+</footer>
+
+</html>
